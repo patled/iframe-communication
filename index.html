@@ -4,56 +4,70 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width" />
-    <title>Channel messaging demo</title>
+    <title>Message Router - Connects Page1 to Page2</title>
   </head>
   <body>
-    <h1>Channel messaging demo</h1>
-    <p class="output1">message1</p>
-    <p class="output2">message2</p>
-    <iframe id="page1-frame" src="page1.html" width="512" height="248"></iframe>
-    <iframe id="page2-frame" src="page2.html" width="512" height="248"></iframe>
+    <h1>Message Router</h1>
+    <p>
+      This page connects Page1 and Page2 so they can send messages to each
+      other.
+    </p>
+
+    <!-- The two pages we want to connect -->
+    <iframe
+      id="page1-iframe"
+      src="page1.html"
+      width="512"
+      height="248"
+    ></iframe>
+    <iframe
+      id="page2-iframe"
+      src="page2.html"
+      width="512"
+      height="248"
+    ></iframe>
+
     <script>
-      const channel1 = new MessageChannel();
-      const output1 = document.querySelector(".output1");
+      // STEP 1: Create two communication channels
+      // Think of these like two walkie-talkies - one for talking to Page1, one for talking to Page2
+      const channelToPage1 = new MessageChannel();
+      const channelToPage2 = new MessageChannel();
 
-      const channel2 = new MessageChannel();
-      const output2 = document.querySelector(".output2");
+      // Get references to the iframes
+      const page1Iframe = document.getElementById("page1-iframe");
+      const page2Iframe = document.getElementById("page2-iframe");
 
-      const frame1 = document.getElementById("page1-frame");
-      const frame2 = document.getElementById("page2-frame");
+      // STEP 2: When Page1 loads, give it one end of its walkie-talkie
+      page1Iframe.addEventListener("load", () => {
+        // We keep port1, we give port2 to Page1
+        // When Page1 talks into port2, we hear it on port1
+        channelToPage1.port1.onmessage = handleMessageFromPage1;
 
-      // Wait for the iframe to load
-      frame1.addEventListener("load", onLoad1);
-      frame2.addEventListener("load", onLoad2);
-
-      function onLoad1() {
-        console.log("channel - load1:", channel1);
-
-        // Listen for messages on port1
-        channel1.port1.onmessage = onMessage1;
-
-        // Transfer port2 to the iframe
-        frame1.contentWindow.postMessage("Posted to frame 1!", "*", [
-          channel1.port2,
+        // Give Page1 its port (port2)
+        page1Iframe.contentWindow.postMessage("Here is your port!", "*", [
+          channelToPage1.port2,
         ]);
-      }
+      });
 
-      function onLoad2() {
-        console.log("channel - load2:", channel2);
-        // Listen for messages on port1
-        channel2.port1.onmessage = onMessage2;
-        // Transfer port2 to the iframe
-        frame2.contentWindow.postMessage("Posted to frame 2!", "*", [
-          channel2.port2,
+      // STEP 3: When Page2 loads, give it one end of its walkie-talkie
+      page2Iframe.addEventListener("load", () => {
+        // We keep port1, we give port2 to Page2
+        // When we talk into port1, Page2 hears it on port2
+        // (We don't need to listen on this port since Page2 only receives)
+
+        // Give Page2 its port (port2)
+        page2Iframe.contentWindow.postMessage("Here is your port!", "*", [
+          channelToPage2.port2,
         ]);
-      }
+      });
 
-      // Handle messages received on port1
-      function onMessage1(e) {
-        output1.innerHTML = e.data;
-      }
-      function onMessage2(e) {
-        output2.innerHTML = e.data;
+      // STEP 4: When we receive a message from Page1, forward it to Page2
+      function handleMessageFromPage1(messageEvent) {
+        // Get the message text from Page1
+        const messageText = messageEvent.data;
+
+        // Send it to Page2 through its channel
+        channelToPage2.port1.postMessage(messageText);
       }
     </script>
   </body>

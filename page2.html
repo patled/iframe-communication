@@ -4,20 +4,34 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width" />
-    <title>My page title</title>
+    <title>Page2 - Message Receiver</title>
   </head>
   <body>
-    <p class="output">Page2 content</p>
+    <h2>Page2 - Messages from Page1 will appear here:</h2>
+    <div id="messageDisplay">Waiting for messages...</div>
+
     <script>
-      const output = document.querySelector(".output");
+      // STEP 1: Get the element where we'll show messages
+      const messageDisplay = document.getElementById("messageDisplay");
 
-      window.addEventListener("message", onMessage);
+      // STEP 2: This is our walkie-talkie port - we'll receive it from the parent page
+      let ourPort;
 
-      function onMessage(e) {
-        output.innerHTML = e.data;
-        // Use the transfered port to post a message back to the main frame
-        e.ports[0].postMessage("Message from Page2");
-      }
+      // STEP 3: Wait for the parent page to give us our port
+      window.addEventListener("message", (event) => {
+        // Check if the parent is giving us a port
+        if (event.ports && event.ports[0]) {
+          // Save our port
+          ourPort = event.ports[0];
+
+          // STEP 4: Listen for messages on our port
+          // When someone sends us a message, this function will run
+          ourPort.onmessage = (messageEvent) => {
+            // Display the message we received
+            messageDisplay.textContent = messageEvent.data;
+          };
+        }
+      });
     </script>
   </body>
 </html>

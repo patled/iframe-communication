@@ -4,21 +4,45 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width" />
-    <title>My page title</title>
+    <title>Page1 - Message Sender</title>
   </head>
   <body>
-    <p class="output">Page1 content</p>
+    <h2>Page1 - Type a message and send it to Page2</h2>
+    <input
+      type="text"
+      id="messageInput"
+      placeholder="Type your message here..."
+    />
+    <button id="sendButton">Send to Page2</button>
+
     <script>
-      const output = document.querySelector(".output");
+      // STEP 1: Get the input field and button
+      const messageInput = document.getElementById("messageInput");
+      const sendButton = document.getElementById("sendButton");
 
-      window.addEventListener("message", onMessage);
+      // STEP 2: This is our walkie-talkie port - we'll receive it from the parent page
+      let ourPort;
 
-      function onMessage(e) {
-        output.innerHTML = e.data;
-        console.log("Message from Page1");
-        // Use the transfered port to post a message back to the main frame
-        e.ports[0].postMessage("Message from Page1");
-      }
+      // STEP 3: Wait for the parent page to give us our port
+      window.addEventListener("message", (event) => {
+        // Check if the parent is giving us a port
+        if (event.ports && event.ports[0]) {
+          // Save our port - this is how we'll send messages
+          ourPort = event.ports[0];
+        }
+      });
+
+      // STEP 4: When the button is clicked, send the message
+      sendButton.addEventListener("click", () => {
+        // Get the text from the input field
+        const messageText = messageInput.value;
+
+        // If we have a message and our port is ready, send it!
+        if (messageText && ourPort) {
+          ourPort.postMessage(messageText);
+          messageInput.value = ""; // Clear the input
+        }
+      });
     </script>
   </body>
 </html>
